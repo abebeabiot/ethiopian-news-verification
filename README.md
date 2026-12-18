@@ -82,6 +82,16 @@ An ongoing independent digital journalism and technology project.
 
 Future improvements may include better evidence comparison, additional verification resources, improved language support, and more advanced research tools.
 
+## Project Screenshots
+
+### Verification Workspace
+![Workspace and Checklist](Workspace%20%26%20Checklist.jpg)
+
+### Online Research
+![Research and Evidence](Research%20%26%20Evidence.jpg)
+
+### Investigation Reports
+![Summary and Reports](Summary%20%26%20Reports%20.jpg)
 Author
 
 Abebe Abiot
