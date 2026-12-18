@@ -1,17 +1,18 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
   <meta name="description" content="Verify Ethiopia is a digital journalism project supporting responsible news verification, source evaluation and media literacy.">
-
   <meta name="theme-color" content="#101d32">
-
   <title>Verify Ethiopia | News Verification Workspace</title>
 
-  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+
+  <!-- The ?v= number forces browsers to load the newest files. Change it whenever you update a file. -->
+  <link rel="stylesheet" href="style.css?v=2.0">
 </head>
 
 <body>
@@ -27,8 +28,10 @@
 
     <nav aria-label="Main navigation">
       <a href="#workspace">Workspace</a>
-      <a href="#methods">Methods</a>
-      <a href="#saved">Saved Reports</a>
+      <a href="#investigate">Research</a>
+      <a href="#evidence">Evidence</a>
+      <a href="#assessment">Assessment</a>
+      <a href="#saved">Saved</a>
     </nav>
 
     <span class="status-pill">Verification workspace</span>
@@ -37,7 +40,6 @@
   <main>
 
     <!-- INTRODUCTION -->
-
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-text">
         <span class="eyebrow">DIGITAL JOURNALISM · FACT-CHECKING</span>
@@ -94,8 +96,7 @@
       </div>
     </section>
 
-    <!-- VERIFICATION WORKSPACE -->
-
+    <!-- STEP 01 + CHECKLIST -->
     <section class="section" id="workspace" aria-labelledby="workspace-title">
 
       <div class="section-heading">
@@ -105,60 +106,50 @@
         </div>
 
         <p class="section-note">
-          Record a claim and work through the verification process.
+          Follow the path: claim → source → research → evidence → checklist → your assessment → report.
         </p>
       </div>
 
       <div class="workspace-grid">
 
         <!-- CASE INFORMATION -->
-
         <form class="card case-form" id="case-form">
 
           <div class="card-heading">
             <div>
               <span class="step-tag">STEP 01</span>
-              <h3>Information details</h3>
+              <h3>Claim and source</h3>
             </div>
             <span class="small">New case</span>
           </div>
 
           <label for="claim">News claim or headline *</label>
-          <textarea
-            id="claim"
-            name="claim"
-            required
-            placeholder="Enter the news claim you want to investigate..."
-          ></textarea>
+          <textarea id="claim" name="claim" required
+            placeholder="Enter the news claim you want to investigate..."></textarea>
 
           <div class="field-row">
             <div>
               <label for="source">Original source</label>
-              <input
-                id="source"
-                name="source"
-                type="text"
-                placeholder="Publisher or account name"
-              >
+              <input id="source" name="source" type="text" placeholder="Publisher or account name">
             </div>
 
             <div>
               <label for="date">Publication date</label>
-              <input
-                id="date"
-                name="date"
-                type="date"
-              >
+              <input id="date" name="date" type="date">
             </div>
           </div>
 
           <label for="url">Source link</label>
-          <input
-            id="url"
-            name="url"
-            type="url"
-            placeholder="https://example.com/news"
-          >
+          <input id="url" name="url" type="url" inputmode="url" placeholder="https://example.com/news">
+
+          <div class="source-tools" id="source-tools">
+            <p class="source-domain" id="source-domain">Source domain: Not detected</p>
+            <div class="source-links" id="source-check-links"></div>
+            <p class="form-hint">
+              These links help you investigate the publisher. A domain record or an
+              archived page does not prove that a source is trustworthy.
+            </p>
+          </div>
 
           <label for="context">Type of information</label>
           <select id="context" name="context">
@@ -172,12 +163,8 @@
           </select>
 
           <label for="notes">Initial observations</label>
-          <textarea
-            id="notes"
-            name="notes"
-            rows="4"
-            placeholder="Record what you already know or what needs investigation..."
-          ></textarea>
+          <textarea id="notes" name="notes" rows="4"
+            placeholder="Record what you already know or what needs investigation..."></textarea>
 
           <button class="button button-dark full" type="submit">
             Update verification case
@@ -190,12 +177,11 @@
         </form>
 
         <!-- VERIFICATION CHECKLIST -->
-
         <section class="card check-card" aria-labelledby="checklist-title">
 
           <div class="card-heading">
             <div>
-              <span class="step-tag">STEP 02</span>
+              <span class="step-tag">THROUGHOUT THE CASE</span>
               <h3 id="checklist-title">Verification checklist</h3>
             </div>
 
@@ -212,15 +198,10 @@
               <strong id="progress-label">0%</strong>
             </div>
 
-            <div
-              class="progress-track"
-              role="progressbar"
+            <div class="progress-track" role="progressbar"
               aria-label="Verification progress"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow="0"
-              id="progress-track"
-            >
+              aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+              id="progress-track">
               <div id="progress-bar" style="width: 0%"></div>
             </div>
           </div>
@@ -229,7 +210,6 @@
 
             <label class="check-item">
               <input type="checkbox" value="Locate the original source">
-              <span class="custom-check"></span>
               <span>
                 <strong>Locate the original source</strong>
                 <small>Find where the information first appeared.</small>
@@ -238,7 +218,6 @@
 
             <label class="check-item">
               <input type="checkbox" value="Examine the publisher">
-              <span class="custom-check"></span>
               <span>
                 <strong>Examine the publisher</strong>
                 <small>Check the author's and publisher's credibility.</small>
@@ -247,7 +226,6 @@
 
             <label class="check-item">
               <input type="checkbox" value="Check date and context">
-              <span class="custom-check"></span>
               <span>
                 <strong>Check date and context</strong>
                 <small>Look for old or misleadingly presented information.</small>
@@ -256,7 +234,6 @@
 
             <label class="check-item">
               <input type="checkbox" value="Find independent confirmation">
-              <span class="custom-check"></span>
               <span>
                 <strong>Find independent confirmation</strong>
                 <small>Compare with other reliable sources.</small>
@@ -265,7 +242,6 @@
 
             <label class="check-item">
               <input type="checkbox" value="Inspect the supporting evidence">
-              <span class="custom-check"></span>
               <span>
                 <strong>Inspect the supporting evidence</strong>
                 <small>Check whether evidence supports the claim.</small>
@@ -274,7 +250,6 @@
 
             <label class="check-item">
               <input type="checkbox" value="Verify images or video">
-              <span class="custom-check"></span>
               <span>
                 <strong>Verify images or video</strong>
                 <small>Check visual material and possible manipulation.</small>
@@ -283,7 +258,6 @@
 
             <label class="check-item">
               <input type="checkbox" value="Consult relevant expertise">
-              <span class="custom-check"></span>
               <span>
                 <strong>Consult relevant expertise</strong>
                 <small>Seek knowledgeable and credible sources.</small>
@@ -292,7 +266,6 @@
 
             <label class="check-item">
               <input type="checkbox" value="Record uncertainty and limitations">
-              <span class="custom-check"></span>
               <span>
                 <strong>Record uncertainty and limitations</strong>
                 <small>Identify what remains unverified.</small>
@@ -302,41 +275,28 @@
           </div>
 
           <div class="check-actions">
-            <button
-              class="text-button"
-              id="reset-checks"
-              type="button"
-            >
-              Reset checklist
-            </button>
+            <button class="text-button" id="reset-checks" type="button">Reset checklist</button>
           </div>
 
-          <div class="next-title" id="next-title">
-            Start with the original source
-          </div>
+          <div class="next-title" id="next-title">Next: Locate the original source</div>
 
           <p id="next-description">
-            Find the earliest available version of the information
-            before drawing conclusions.
+            Find where the information first appeared.
           </p>
 
-          <p class="small" id="check-message">
-            No checks completed yet.
-          </p>
+          <p class="small" id="check-message">No checks completed yet.</p>
 
         </section>
 
       </div>
-   
     </section>
 
-    <!-- ONLINE NEWS INVESTIGATION -->
-
-    <section class="section" id="investigate">
+    <!-- STEP 02: ONLINE RESEARCH -->
+    <section class="section research-section" id="investigate" aria-labelledby="research-title">
       <div class="section-heading">
         <div>
-          <span class="eyebrow">ONLINE RESEARCH</span>
-          <h2>Investigate a news claim</h2>
+          <span class="eyebrow">STEP 02 · ONLINE RESEARCH</span>
+          <h2 id="research-title">Investigate a news claim</h2>
         </div>
         <p class="section-note">
           Search published news reports and discover previous fact-checks.
@@ -345,18 +305,15 @@
 
       <div class="card investigation-card">
         <label for="research-query">What do you want to investigate?</label>
-        <textarea
-          id="research-query"
-          rows="3"
-          placeholder="Paste a news claim, headline or important keywords..."
-        ></textarea>
+        <textarea id="research-query" rows="3"
+          placeholder="Paste a news claim, headline or important keywords..."></textarea>
 
         <button class="button button-dark full" id="search-news" type="button">
           Search news and evidence
         </button>
 
         <p id="research-status" class="form-hint" aria-live="polite">
-          Search recent news coverage from GDELT.
+          Searches recent news coverage (GDELT) and encyclopedia background (Wikipedia). Other search links appear below.
         </p>
 
         <div id="research-results" class="research-results">
@@ -366,36 +323,85 @@
           </div>
         </div>
 
+        <div id="background-results" class="research-results"></div>
+
+        <div class="research-links" id="search-links-box">
+          <h3>Search elsewhere and find previous fact-checks</h3>
+          <div id="search-links" class="link-list">
+            <p class="form-hint">These links are prepared for your claim when you search.</p>
+          </div>
+        </div>
+
         <div class="research-links">
           <h3>Additional verification resources</h3>
-          <a href="https://toolbox.google.com/factcheck/explorer"
-             target="_blank" rel="noopener noreferrer">
-            Google Fact Check Explorer ↗
-          </a>
-          <a href="https://images.google.com/"
-             target="_blank" rel="noopener noreferrer">
-            Google Images ↗
-          </a>
-          <a href="https://lens.google.com/"
-             target="_blank" rel="noopener noreferrer">
-            Google Lens ↗
-          </a>
+          <div class="link-list">
+            <a href="https://toolbox.google.com/factcheck/explorer" target="_blank" rel="noopener noreferrer">Google Fact Check Explorer ↗</a>
+            <a href="https://images.google.com/" target="_blank" rel="noopener noreferrer">Google Images ↗</a>
+            <a href="https://lens.google.com/" target="_blank" rel="noopener noreferrer">Google Lens ↗</a>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- INVESTIGATION SUMMARY -->
+    <!-- STEP 03: EVIDENCE -->
+    <section class="section" id="evidence" aria-labelledby="evidence-title">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">STEP 03 · EVIDENCE COMPARISON</span>
+          <h2 id="evidence-title">Document your evidence</h2>
+        </div>
+        <p class="section-note">
+          Record what you have actually established, and what you have not.
+        </p>
+      </div>
 
-    <section class="section result-section" aria-labelledby="summary-title">
+      <div class="card evidence-card">
+        <div class="notice">
+          <strong>Related coverage is not verified evidence.</strong>
+          Finding articles about a claim only shows that it was reported. Evidence
+          is what you can check against original documents, records, recordings or independent confirmation.
+        </div>
+
+        <div class="evidence-grid">
+          <div>
+            <label for="ev-supporting">Supporting evidence</label>
+            <textarea id="ev-supporting" rows="4" placeholder="What evidence supports the claim? Where is it from?"></textarea>
+          </div>
+          <div>
+            <label for="ev-contradicting">Contradicting evidence</label>
+            <textarea id="ev-contradicting" rows="4" placeholder="What evidence contradicts or weakens the claim?"></textarea>
+          </div>
+          <div>
+            <label for="ev-originals">Original sources found</label>
+            <textarea id="ev-originals" rows="4" placeholder="Original documents, statements, recordings, first posts..."></textarea>
+          </div>
+          <div>
+            <label for="ev-missing">Missing evidence</label>
+            <textarea id="ev-missing" rows="4" placeholder="What could not be confirmed? What is still needed?"></textarea>
+          </div>
+          <div>
+            <label for="ev-background">Context and background</label>
+            <textarea id="ev-background" rows="4" placeholder="Dates, places, events and history that affect how the claim should be read..."></textarea>
+          </div>
+          <div>
+            <label for="ev-crosscheck">Cross-checking results</label>
+            <textarea id="ev-crosscheck" rows="4" placeholder="What do independent outlets and sources report? Use “Add to cross-check notes” on research results."></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 04: ASSESSMENT AND REPORT -->
+    <section class="section result-section" id="assessment" aria-labelledby="summary-title">
 
       <div class="section-heading">
         <div>
-          <span class="eyebrow">STEP 03</span>
+          <span class="eyebrow">STEP 04 · ASSESSMENT AND REPORT</span>
           <h2 id="summary-title">Investigation summary</h2>
         </div>
 
         <p class="section-note">
-          Review and save your verification work.
+          Choose your assessment, then review and save your verification work.
         </p>
       </div>
 
@@ -405,47 +411,44 @@
 
           <div class="summary-top">
             <span class="step-tag">CURRENT CASE</span>
-            <span class="draft-badge" id="summary-status">
-              Not assessed
-            </span>
+            <span class="draft-badge" id="summary-status">Not assessed</span>
           </div>
 
           <h3 id="summary-claim">No claim entered yet</h3>
 
           <div class="summary-meta">
-            <span>
-              Source:
-              <strong id="summary-source">Not provided</strong>
-            </span>
-
-            <span>
-              Date:
-              <strong id="summary-date">Not provided</strong>
-            </span>
+            <span>Source: <strong id="summary-source">Not provided</strong></span>
+            <span>Date: <strong id="summary-date">Not provided</strong></span>
           </div>
 
           <div class="summary-divider"></div>
 
-          <p id="summary-progress">
-            Verification progress: 0%
-          </p>
+          <p id="summary-progress">Verification progress: 0%</p>
+          <p class="summary-line" id="summary-research">Research: no related articles recorded.</p>
+          <p class="summary-line" id="summary-evidence">Evidence log: 0 of 6 sections completed.</p>
+
+          <div class="verdict-block">
+            <label for="verdict">Investigator's verdict / status</label>
+            <select id="verdict" name="verdict">
+              <option value="Unverified">Unverified</option>
+              <option value="Misleading">Misleading</option>
+              <option value="Out of context">Out of context</option>
+              <option value="Verified">Verified</option>
+              <option value="Disputed">Disputed</option>
+            </select>
+            <p class="form-hint">
+              Choose this yourself after examining the evidence. The website never decides a verdict for you.
+            </p>
+
+            <label for="verdict-reason">Basis for your verdict</label>
+            <textarea id="verdict-reason" rows="3"
+              placeholder="Briefly explain which evidence led to this verdict..."></textarea>
+          </div>
 
           <div class="summary-bottom">
-            <button
-              class="button button-dark"
-              id="save-report"
-              type="button"
-            >
-              Save report
-            </button>
-
-            <button
-              class="button button-outline"
-              id="export-report"
-              type="button"
-            >
-              Export report
-            </button>
+            <button class="button button-dark" id="save-report" type="button">Save report</button>
+            <button class="button button-outline" id="export-report" type="button">Export report</button>
+            <button class="button button-outline" id="new-case" type="button">New case</button>
           </div>
 
         </div>
@@ -472,7 +475,6 @@
     </section>
 
     <!-- VERIFICATION METHODS -->
-
     <section class="section method" id="methods" aria-labelledby="methods-title">
 
       <div class="section-heading">
@@ -487,35 +489,25 @@
         <article class="card">
           <span class="step-tag">01 / SOURCE</span>
           <h3>Source credibility</h3>
-          <p>
-            Examine who created the information, their expertise
-            and their record of reliability.
-          </p>
+          <p>Examine who created the information, their expertise and their record of reliability.</p>
         </article>
 
         <article class="card">
           <span class="step-tag">02 / EVIDENCE</span>
           <h3>Evidence checking</h3>
-          <p>
-            Compare claims with original documents, images,
-            records and independent reporting.
-          </p>
+          <p>Compare claims with original documents, images, records and independent reporting.</p>
         </article>
 
         <article class="card">
           <span class="step-tag">03 / CONTEXT</span>
           <h3>Digital media literacy</h3>
-          <p>
-            Understand how misleading content, manipulated media
-            and false context spread online.
-          </p>
+          <p>Understand how misleading content, manipulated media and false context spread online.</p>
         </article>
 
       </div>
     </section>
 
     <!-- SAVED REPORTS -->
-
     <section class="section saved" id="saved" aria-labelledby="saved-title">
 
       <div class="section-heading">
@@ -528,36 +520,26 @@
       </div>
 
       <div class="saved-list" id="saved-list">
-
         <div class="empty-state">
           <h3>No saved reports yet</h3>
           <p>Your saved investigations will appear here.</p>
         </div>
-
       </div>
 
     </section>
 
   </main>
 
-  <!-- NOTIFICATION AREA -->
-
-  <div
-    class="toast"
-    id="toast"
-    role="status"
-    aria-live="polite"
-  ></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <footer>
     <div class="footer-brand">VERIFY ETHIOPIA</div>
-
     <p>A digital journalism and news verification project.</p>
-
     <p>Check sources. Examine evidence. Verify information.</p>
+    <p class="build-status" id="build-status">Build 2.0 · waiting for script…</p>
   </footer>
 
-  <script src="script.js"></script>
+  <script src="script.js?v=2.0" defer></script>
 
 </body>
 </html>
