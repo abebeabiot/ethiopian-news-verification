@@ -487,6 +487,7 @@ function renderReports() {
 // ==========================================
 // INITIALIZE APPLICATION
 // ==========================================
+
 updateView();
 renderReports();
 
