@@ -327,6 +327,61 @@
         </section>
 
       </div>
+   
+    </section>
+
+    <!-- ONLINE NEWS INVESTIGATION -->
+
+    <section class="section" id="investigate">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">ONLINE RESEARCH</span>
+          <h2>Investigate a news claim</h2>
+        </div>
+        <p class="section-note">
+          Search published news reports and discover previous fact-checks.
+        </p>
+      </div>
+
+      <div class="card investigation-card">
+        <label for="research-query">What do you want to investigate?</label>
+        <textarea
+          id="research-query"
+          rows="3"
+          placeholder="Paste a news claim, headline or important keywords..."
+        ></textarea>
+
+        <button class="button button-dark full" id="search-news" type="button">
+          Search news and evidence
+        </button>
+
+        <p id="research-status" class="form-hint" aria-live="polite">
+          Search recent news coverage from GDELT.
+        </p>
+
+        <div id="research-results" class="research-results">
+          <div class="empty-state">
+            <h3>No research results yet</h3>
+            <p>Enter a claim above to begin searching.</p>
+          </div>
+        </div>
+
+        <div class="research-links">
+          <h3>Additional verification resources</h3>
+          <a href="https://toolbox.google.com/factcheck/explorer"
+             target="_blank" rel="noopener noreferrer">
+            Google Fact Check Explorer ↗
+          </a>
+          <a href="https://images.google.com/"
+             target="_blank" rel="noopener noreferrer">
+            Google Images ↗
+          </a>
+          <a href="https://lens.google.com/"
+             target="_blank" rel="noopener noreferrer">
+            Google Lens ↗
+          </a>
+        </div>
+      </div>
     </section>
 
     <!-- INVESTIGATION SUMMARY -->
