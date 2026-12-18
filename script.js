@@ -1,10 +1,7 @@
 
 "use strict";
 
-/* =====================================
-   VERIFY ETHIOPIA
-   Digital Journalism Investigation
-===================================== */
+/* VERIFY ETHIOPIA — Investigation Workspace */
 
 const STORAGE_KEY = "verifyEthiopiaReports_v1";
 const MAX_REPORTS = 30;
@@ -13,17 +10,24 @@ const $ = (id) => document.getElementById(id);
 
 let latestResearch = [];
 let latestQuery = "";
-let currentSearchController = null;
+let currentVerdict = "Unverified";
+let currentController = null;
 
-/* =====================================
-   NOTIFICATIONS
-===================================== */
+const VERDICTS = [
+  "Unverified",
+  "Misleading",
+  "Out of context",
+  "Verified",
+  "Disputed"
+];
+
+/* ---------- Notifications ---------- */
 
 function notify(message) {
   const toast = $("toast");
 
   if (!toast) {
-    alert(message);
+    console.log(message);
     return;
   }
 
@@ -37,9 +41,147 @@ function notify(message) {
   }, 3000);
 }
 
-/* =====================================
-   CASE INFORMATION
-===================================== */
+/* ---------- Create additional controls ---------- */
+
+function createInvestigationControls() {
+  const sourceInput = $("url");
+
+  if (sourceInput && ! $("source-tools")) {
+    const tools = document.createElement("div");
+    tools.id = "source-tools";
+    tools.className = "source-tools";
+
+    const domain = document.createElement("p");
+    domain.id = "source-domain";
+    domain.textContent = "Source domain: Not detected";
+
+    const links = document.createElement("div");
+    links.id = "source-check-links";
+    links.className = "research-links";
+
+    tools.append(domain, links);
+
+    sourceInput.insertAdjacentElement("afterend", tools);
+
+    sourceInput.addEventListener("input", updateSourceTools);
+    sourceInput.addEventListener("change", updateSourceTools);
+  }
+
+  const anchor =
+    $("notes") || $("context") || $("url");
+
+  if (anchor && !$("verdict")) {
+    const wrapper = document.createElement("div");
+    wrapper.id = "verdict-wrapper";
+    wrapper.className = "verdict-wrapper";
+
+    const label = document.createElement("label");
+    label.htmlFor = "verdict";
+    label.textContent = "Investigation verdict / status";
+
+    const select = document.createElement("select");
+    select.id = "verdict";
+    select.name = "verdict";
+
+    VERDICTS.forEach((value) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      select.appendChild(option);
+    });
+
+    const hint = document.createElement("p");
+    hint.className = "form-hint";
+    hint.textContent =
+      "Choose your assessment after examining the evidence. This is not an automatic verdict.";
+
+    wrapper.append(label, select, hint);
+    anchor.insertAdjacentElement("afterend", wrapper);
+
+    select.addEventListener("change", () => {
+      currentVerdict = select.value;
+    });
+  }
+}
+
+/* ---------- Source domain checker ---------- */
+
+function getDomain(value) {
+  try {
+    let input = value.trim();
+
+    if (!input) return null;
+
+    if (!/^https?:\/\//i.test(input)) {
+      input = "https://" + input;
+    }
+
+    const parsed = new URL(input);
+
+    if (
+      parsed.protocol !== "https:" &&
+      parsed.protocol !== "http:"
+    ) {
+      return null;
+    }
+
+    return {
+      hostname: parsed.hostname.replace(/^www\./, ""),
+      url: parsed.origin
+    };
+  } catch {
+    return null;
+  }
+}
+
+function updateSourceTools() {
+  const input = $("url");
+  const domainLabel = $("source-domain");
+  const links = $("source-check-links");
+
+  if (!input || !domainLabel || !links) return;
+
+  links.replaceChildren();
+
+  const source = getDomain(input.value);
+
+  if (!source) {
+    domainLabel.textContent = "Source domain: Not detected";
+    return;
+  }
+
+  domainLabel.textContent =
+    "Source domain: " + source.hostname;
+
+  const destinations = [
+    {
+      label: "Search this domain",
+      url: "https://www.google.com/search?q=" +
+        encodeURIComponent("site:" + source.hostname)
+    },
+    {
+      label: "Check domain registration",
+      url: "https://lookup.icann.org/en/lookup?name=" +
+        encodeURIComponent(source.hostname)
+    },
+    {
+      label: "Check archived pages",
+      url: "https://web.archive.org/web/*/" +
+        encodeURIComponent(source.url)
+    }
+  ];
+
+  destinations.forEach((item) => {
+    const link = document.createElement("a");
+    link.href = item.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = item.label + " ↗";
+    links.appendChild(link);
+  });
+}
+
+/* ---------- Case information ---------- */
 
 function getChecks() {
   return Array.from(
@@ -63,6 +205,7 @@ function getCase() {
     url: $("url")?.value.trim() || "",
     context: $("context")?.value || "",
     notes: $("notes")?.value.trim() || "",
+    verdict: $("verdict")?.value || currentVerdict,
     checks: getChecks(),
     researchQuery: latestQuery,
     researchResults: latestResearch,
@@ -70,24 +213,22 @@ function getCase() {
   };
 }
 
-/* =====================================
-   CHECKLIST PROGRESS
-===================================== */
+/* ---------- Progress ---------- */
 
 function updateProgress() {
-  const checkboxes = Array.from(
+  const boxes = Array.from(
     document.querySelectorAll(
       '#checklist input[type="checkbox"]'
     )
   );
 
-  const total = checkboxes.length;
-  const completed = checkboxes.filter(
-    (checkbox) => checkbox.checked
+  const total = boxes.length;
+  const completed = boxes.filter(
+    (box) => box.checked
   ).length;
 
   const percentage = total
-    ? Math.round((completed / total) * 100)
+    ? Math.round(completed / total * 100)
     : 0;
 
   if ($("check-total")) {
@@ -127,7 +268,7 @@ function updateProgress() {
   if ($("next-description")) {
     $("next-description").textContent =
       completed === total
-        ? "All checklist steps are marked. Review your findings before reaching a conclusion."
+        ? "Review all findings before reaching a conclusion."
         : "Complete the remaining verification steps and document your evidence.";
   }
 
@@ -136,10 +277,6 @@ function updateProgress() {
       `${total - completed} verification steps remaining.`;
   }
 }
-
-/* =====================================
-   LIVE INVESTIGATION SUMMARY
-===================================== */
 
 function updateSummary() {
   const data = getCase();
@@ -161,70 +298,120 @@ function updateSummary() {
 
   if ($("summary-status")) {
     $("summary-status").textContent =
-      data.claim ? "Under investigation" : "Not started";
+      data.claim ? data.verdict : "Not started";
   }
 }
-
-/* =====================================
-   RESET CHECKLIST
-===================================== */
 
 function resetChecks() {
   document.querySelectorAll(
     '#checklist input[type="checkbox"]'
-  ).forEach((checkbox) => {
-    checkbox.checked = false;
+  ).forEach((box) => {
+    box.checked = false;
   });
 
   updateProgress();
   notify("Checklist reset.");
 }
 
-/* =====================================
-   ONLINE NEWS SEARCH
-===================================== */
+/* ---------- Search query preparation ---------- */
 
 function makeSearchQuery(text) {
-  const cleaned = text
-    .replace(/https?:\/\/\S+/gi, "")
+  const stopWords = new Set([
+    "the", "a", "an", "is", "are", "was", "were",
+    "of", "in", "on", "at", "to", "for", "and",
+    "or", "but", "with", "by", "from", "that",
+    "this", "it", "as", "has", "have", "had",
+    "about", "what", "when", "where", "who",
+    "how", "why", "do", "does", "did"
+  ]);
+
+  const words = text
+    .replace(/https?:\/\/\S+/gi, " ")
+    .replace(/["“”‘’]/g, " ")
     .replace(/[^\p{L}\p{N}\s'-]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+    .split(/\s+/)
+    .filter(Boolean)
+    .filter((word) =>
+      !stopWords.has(word.toLowerCase())
+    );
 
-  if (cleaned.length <= 180) {
-    return cleaned;
-  }
-
-  return cleaned
-    .split(" ")
-    .slice(0, 14)
-    .join(" ");
+  return words.slice(0, 12).join(" ").slice(0, 180);
 }
 
-function showResearchMessage(message, className) {
-  const results = $("research-results");
-  if (!results) return;
+/* ---------- Search fallback links ---------- */
 
-  results.replaceChildren();
+function addFallbackLinks(query) {
+  const container = $("research-results");
+  if (!container) return;
+
+  const box = document.createElement("div");
+  box.className = "research-fallback";
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Continue your investigation";
+
+  const description = document.createElement("p");
+  description.textContent =
+    "The automatic news search did not return usable results. Try these external searches using your query.";
+
+  box.append(heading, description);
+
+  const destinations = [
+    {
+      name: "Search Google News",
+      url: "https://news.google.com/search?q=" +
+        encodeURIComponent(query)
+    },
+    {
+      name: "Search Google",
+      url: "https://www.google.com/search?q=" +
+        encodeURIComponent(query)
+    },
+    {
+      name: "Search Google Fact Check Explorer",
+      url: "https://toolbox.google.com/factcheck/explorer/search/" +
+        encodeURIComponent(query)
+    }
+  ];
+
+  destinations.forEach((item) => {
+    const link = document.createElement("a");
+    link.href = item.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = item.name + " ↗";
+    box.appendChild(link);
+  });
+
+  container.appendChild(box);
+}
+
+/* ---------- Display news results ---------- */
+
+function showResearchMessage(message, className) {
+  const container = $("research-results");
+  if (!container) return;
+
+  container.replaceChildren();
 
   const box = document.createElement("div");
   box.className = className || "research-empty";
   box.textContent = message;
 
-  results.appendChild(box);
+  container.appendChild(box);
 }
 
 function safeArticleUrl(value) {
   try {
-    const url = new URL(value);
+    const parsed = new URL(value);
 
     if (
-      url.protocol === "https:" ||
-      url.protocol === "http:"
+      parsed.protocol === "https:" ||
+      parsed.protocol === "http:"
     ) {
-      return url.href;
+      return parsed.href;
     }
-  } catch (error) {
+  } catch {
     return null;
   }
 
@@ -237,17 +424,10 @@ function displayArticles(articles) {
 
   container.replaceChildren();
 
-  if (!articles.length) {
-    showResearchMessage(
-      "No matching articles were found. Try shorter keywords or different wording."
-    );
-    return;
-  }
-
   const warning = document.createElement("div");
   warning.className = "research-warning";
   warning.textContent =
-    "Important: These are related news articles, not verified evidence. Read the original reports, examine their sources and independently cross-check their claims.";
+    "These are related news reports, not proof of truth. Examine the original sources and compare their evidence independently.";
 
   container.appendChild(warning);
 
@@ -262,70 +442,71 @@ function displayArticles(articles) {
     const metadata = document.createElement("p");
     metadata.className = "research-meta";
 
-    const details = [
+    metadata.textContent = [
       article.domain,
       article.language,
       article.sourcecountry,
       article.seendate
-    ].filter(Boolean);
+    ].filter(Boolean).join(" • ");
 
-    metadata.textContent =
-      details.join(" • ") || "Source details unavailable";
+    const link = document.createElement("a");
+    const safeUrl = safeArticleUrl(article.url);
 
-    const link = safeArticleUrl(article.url);
-
-    const linkElement = document.createElement("a");
-
-    if (link) {
-      linkElement.href = link;
-      linkElement.target = "_blank";
-      linkElement.rel = "noopener noreferrer";
-      linkElement.textContent = "Read original article ↗";
+    if (safeUrl) {
+      link.href = safeUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Read original article ↗";
     } else {
-      linkElement.textContent = "Article link unavailable";
+      link.textContent = "Article link unavailable";
     }
 
     const number = document.createElement("p");
     number.className = "research-meta";
     number.textContent = `Result ${index + 1}`;
 
-    card.append(heading, metadata, linkElement, number);
+    card.append(heading, metadata, link, number);
     container.appendChild(card);
   });
 }
 
-async function searchNews() {
-  const input = $("research-query");
-  const status = $("research-status");
+/* ---------- GDELT online news search ---------- */
 
-  const rawText = input?.value.trim() ||
+async function searchNews() {
+  const rawText =
+    $("research-query")?.value.trim() ||
     $("claim")?.value.trim() ||
     "";
 
+  const status = $("research-status");
+
   if (!rawText) {
-    notify("Enter a claim or news headline first.");
+    notify("Enter a claim or headline first.");
     return;
   }
 
   const query = makeSearchQuery(rawText);
 
   if (query.length < 3) {
-    notify("Please enter more useful search terms.");
+    notify("Enter more useful search keywords.");
     return;
   }
 
   latestQuery = query;
   latestResearch = [];
 
-  if (currentSearchController) {
-    currentSearchController.abort();
+  if (currentController) {
+    currentController.abort();
   }
 
-  currentSearchController = new AbortController();
+  currentController = new AbortController();
+
+  const timeout = setTimeout(() => {
+    currentController?.abort();
+  }, 15000);
 
   if (status) {
-    status.textContent =
-      `Searching news coverage for: ${query}`;
+    status.textContent = "Searching news sources...";
   }
 
   showResearchMessage(
@@ -333,8 +514,8 @@ async function searchNews() {
     "research-loading"
   );
 
-  const parameters = new URLSearchParams({
-    query: query,
+  const params = new URLSearchParams({
+    query,
     mode: "ArtList",
     format: "json",
     maxrecords: "10",
@@ -342,31 +523,36 @@ async function searchNews() {
     sort: "DateDesc"
   });
 
-  const apiUrl =
+  const endpoint =
     "https://api.gdeltproject.org/api/v2/doc/doc?" +
-    parameters.toString();
+    params.toString();
 
   try {
-    const response = await fetch(apiUrl, {
-      method: "GET",
-      signal: currentSearchController.signal
+    const response = await fetch(endpoint, {
+      signal: currentController.signal
     });
 
-    if (!response.ok) {
+    if (response.status === 429) {
       throw new Error(
-        `News search service returned ${response.status}.`
+        "RATE_LIMIT: The news service is receiving too many requests."
       );
     }
 
-    const responseText = await response.text();
+    if (!response.ok) {
+      throw new Error(
+        `HTTP_ERROR: The news service returned status ${response.status}.`
+      );
+    }
+
+    const text = await response.text();
 
     let data;
 
     try {
-      data = JSON.parse(responseText);
-    } catch (error) {
+      data = JSON.parse(text);
+    } catch {
       throw new Error(
-        "The news service returned an unexpected response. Try again later."
+        "RESPONSE_ERROR: The news service returned invalid data."
       );
     }
 
@@ -374,58 +560,85 @@ async function searchNews() {
       ? data.articles
       : [];
 
-    latestResearch = articles.slice(0, 10).map((article) => ({
-      title: article.title || "",
-      url: article.url || "",
-      domain: article.domain || "",
-      language: article.language || "",
-      sourcecountry: article.sourcecountry || "",
-      seendate: article.seendate || ""
-    }));
+    latestResearch = articles.slice(0, 10).map(
+      (article) => ({
+        title: article.title || "",
+        url: article.url || "",
+        domain: article.domain || "",
+        language: article.language || "",
+        sourcecountry: article.sourcecountry || "",
+        seendate: article.seendate || ""
+      })
+    );
 
-    displayArticles(latestResearch);
+    if (latestResearch.length) {
+      displayArticles(latestResearch);
 
-    if (status) {
-      status.textContent =
-        `${latestResearch.length} matching articles found. Review each source independently.`;
-    }
-
-    if (!latestResearch.length) {
       if (status) {
         status.textContent =
-          "No matching articles were returned.";
+          `${latestResearch.length} articles found. Review each source independently.`;
+      }
+    } else {
+      showResearchMessage(
+        "GDELT returned no matching articles. Try the alternative searches below."
+      );
+
+      addFallbackLinks(query);
+
+      if (status) {
+        status.textContent =
+          "No matching articles found. Alternative searches are available.";
       }
     }
 
   } catch (error) {
-    if (error.name === "AbortError") return;
+    if (error.name === "AbortError") {
+      showResearchMessage(
+        "The news search timed out or was cancelled. Use the alternative searches below."
+      );
 
-    console.error("News search error:", error);
+      if (status) {
+        status.textContent = "Search timed out or was cancelled.";
+      }
+    } else {
+      console.error("GDELT search error:", error);
 
-    showResearchMessage(
-      "The news search could not be completed. The service may be temporarily unavailable or limiting requests. Try again later, or use the external verification resources below."
-    );
+      let reason = "Network or service error.";
 
-    if (status) {
-      status.textContent = "News search unavailable.";
+      if (error.message.startsWith("RATE_LIMIT:")) {
+        reason = "The service is rate-limiting requests.";
+      } else if (error.message.startsWith("HTTP_ERROR:")) {
+        reason = error.message.replace("HTTP_ERROR: ", "");
+      } else if (error.message.startsWith("RESPONSE_ERROR:")) {
+        reason = "The service returned an unexpected response.";
+      } else if (error instanceof TypeError) {
+        reason = "A network or browser connection error occurred.";
+      }
+
+      showResearchMessage(
+        reason + " Use the alternative searches below."
+      );
+
+      addFallbackLinks(query);
+
+      if (status) {
+        status.textContent = "GDELT search unavailable: " + reason;
+      }
     }
-
   } finally {
-    currentSearchController = null;
+    clearTimeout(timeout);
+    currentController = null;
   }
 }
 
-/* =====================================
-   SAVED REPORTS
-===================================== */
+/* ---------- Saved reports ---------- */
 
 function getReports() {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    const reports = stored ? JSON.parse(stored) : [];
-
+    const saved = localStorage.getItem(STORAGE_KEY);
+    const reports = saved ? JSON.parse(saved) : [];
     return Array.isArray(reports) ? reports : [];
-  } catch (error) {
+  } catch {
     return [];
   }
 }
@@ -438,40 +651,34 @@ function storeReports(reports) {
 }
 
 function createId() {
-  if (window.crypto?.randomUUID) {
-    return window.crypto.randomUUID();
-  }
-
-  return `${Date.now()}-${Math.random()
-    .toString(36).slice(2)}`;
+  return window.crypto?.randomUUID
+    ? window.crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 function saveReport() {
   const data = getCase();
 
   if (!data.claim) {
-    notify("Enter a news claim before saving.");
+    notify("Enter a claim before saving.");
     return;
   }
 
   const reports = getReports();
 
-  const report = {
+  reports.unshift({
     ...data,
     id: createId(),
     savedAt: new Date().toISOString()
-  };
+  });
 
-  reports.unshift(report);
-
-  storeReports(reports.slice(0, MAX_REPORTS));
-
-  renderSavedReports();
-  notify("Investigation report saved.");
-}
-
-function escapeText(value) {
-  return String(value ?? "");
+  try {
+    storeReports(reports.slice(0, MAX_REPORTS));
+    renderSavedReports();
+    notify("Investigation report saved.");
+  } catch (error) {
+    notify("Could not save the report. Storage may be full.");
+  }
 }
 
 function renderSavedReports() {
@@ -481,8 +688,7 @@ function renderSavedReports() {
   const reports = getReports();
 
   if ($("saved-count")) {
-    $("saved-count").textContent =
-      String(reports.length);
+    $("saved-count").textContent = String(reports.length);
   }
 
   container.replaceChildren();
@@ -500,30 +706,28 @@ function renderSavedReports() {
     card.className = "saved-report";
 
     const title = document.createElement("h3");
-    title.textContent =
-      escapeText(report.claim || "Untitled investigation");
+    title.textContent = report.claim || "Untitled investigation";
 
     const date = document.createElement("p");
-    date.textContent =
-      report.savedAt
-        ? new Date(report.savedAt).toLocaleString()
-        : "Date unavailable";
+    date.textContent = report.savedAt
+      ? new Date(report.savedAt).toLocaleString()
+      : "Date unavailable";
 
-    const openButton = document.createElement("button");
-    openButton.type = "button";
-    openButton.textContent = "Open report";
-    openButton.addEventListener("click", () => {
-      loadReport(report.id);
-    });
+    const verdict = document.createElement("p");
+    verdict.textContent =
+      "Status: " + (report.verdict || "Unverified");
 
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.textContent = "Delete";
-    deleteButton.addEventListener("click", () => {
-      deleteReport(report.id);
-    });
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = "Open report";
+    open.addEventListener("click", () => loadReport(report.id));
 
-    card.append(title, date, openButton, deleteButton);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Delete";
+    remove.addEventListener("click", () => deleteReport(report.id));
+
+    card.append(title, date, verdict, open, remove);
     container.appendChild(card);
   });
 }
@@ -542,15 +746,21 @@ function loadReport(id) {
   if ($("context")) $("context").value = report.context || "";
   if ($("notes")) $("notes").value = report.notes || "";
 
-  const savedChecks = report.checks || [];
+  const checks = report.checks || [];
 
   document.querySelectorAll(
     '#checklist input[type="checkbox"]'
-  ).forEach((checkbox, index) => {
-    checkbox.checked = Boolean(
-      savedChecks[index]?.checked
-    );
+  ).forEach((box, index) => {
+    box.checked = Boolean(checks[index]?.checked);
   });
+
+  currentVerdict = VERDICTS.includes(report.verdict)
+    ? report.verdict
+    : "Unverified";
+
+  if ($("verdict")) {
+    $("verdict").value = currentVerdict;
+  }
 
   latestQuery = report.researchQuery || "";
   latestResearch = report.researchResults || [];
@@ -562,11 +772,10 @@ function loadReport(id) {
   if (latestResearch.length) {
     displayArticles(latestResearch);
   } else {
-    showResearchMessage(
-      "No saved online research results in this report."
-    );
+    showResearchMessage("No saved research results in this report.");
   }
 
+  updateSourceTools();
   updateProgress();
   updateSummary();
 
@@ -575,18 +784,15 @@ function loadReport(id) {
 }
 
 function deleteReport(id) {
-  const reports = getReports().filter(
-    (report) => report.id !== id
+  storeReports(
+    getReports().filter((report) => report.id !== id)
   );
 
-  storeReports(reports);
   renderSavedReports();
   notify("Report deleted.");
 }
 
-/* =====================================
-   EXPORT REPORT
-===================================== */
+/* ---------- Export report ---------- */
 
 function reportText(report) {
   const checks = (report.checks || [])
@@ -613,17 +819,20 @@ ${report.claim || "Not provided"}
 ORIGINAL SOURCE
 ${report.source || "Not provided"}
 
+SOURCE LINK
+${report.url || "Not provided"}
+
 DATE
 ${report.date || "Not provided"}
-
-ORIGINAL LINK
-${report.url || "Not provided"}
 
 CONTEXT
 ${report.context || "Not provided"}
 
 INVESTIGATOR NOTES
 ${report.notes || "No notes added"}
+
+INVESTIGATOR'S VERDICT / STATUS
+${report.verdict || "Unverified"}
 
 VERIFICATION CHECKLIST
 ${checks || "No checklist data"}
@@ -632,14 +841,34 @@ ONLINE RESEARCH QUERY
 ${report.researchQuery || "No search performed"}
 
 RELATED NEWS ARTICLES
-${articles || "No research articles saved"}
+${articles || "No articles saved"}
 
 IMPORTANT
-Related news articles are not proof that a claim is true or false.
-Each source and piece of evidence must be independently examined.
+This report is an investigation workspace.
+Related news coverage is not proof that a claim is true or false.
+The investigator must independently examine sources and evidence.
 
 Generated by Verify Ethiopia.
   `.trim();
+}
+
+function downloadText(content, filename) {
+  const blob = new Blob(
+    [content],
+    { type: "text/plain;charset=utf-8" }
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function exportReport() {
@@ -658,42 +887,19 @@ function exportReport() {
   notify("Report exported.");
 }
 
-function downloadText(content, filename) {
-  const blob = new Blob(
-    [content],
-    { type: "text/plain;charset=utf-8" }
-  );
-
-  const url = URL.createObjectURL(blob);
-
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-
-  URL.revokeObjectURL(url);
-}
-
-/* =====================================
-   INITIALIZE WEBSITE
-===================================== */
+/* ---------- Initialize ---------- */
 
 document.addEventListener("DOMContentLoaded", () => {
-  const form = $("case-form");
+  createInvestigationControls();
 
-  if (form) {
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-    });
-  }
+  $("case-form")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+  });
 
   document.querySelectorAll(
     '#checklist input[type="checkbox"]'
-  ).forEach((checkbox) => {
-    checkbox.addEventListener("change", updateProgress);
+  ).forEach((box) => {
+    box.addEventListener("change", updateProgress);
   });
 
   [
@@ -708,42 +914,27 @@ document.addEventListener("DOMContentLoaded", () => {
     $(id)?.addEventListener("change", updateSummary);
   });
 
-  $("reset-checks")?.addEventListener(
-    "click",
-    resetChecks
-  );
+  $("verdict")?.addEventListener("change", updateSummary);
 
-  $("save-report")?.addEventListener(
-    "click",
-    saveReport
-  );
+  $("reset-checks")?.addEventListener("click", resetChecks);
+  $("save-report")?.addEventListener("click", saveReport);
+  $("export-report")?.addEventListener("click", exportReport);
+  $("search-news")?.addEventListener("click", searchNews);
 
-  $("export-report")?.addEventListener(
-    "click",
-    exportReport
-  );
-
-  $("search-news")?.addEventListener(
-    "click",
-    searchNews
-  );
-
-  $("research-query")?.addEventListener(
-    "keydown",
-    (event) => {
-      if (
-        event.key === "Enter" &&
-        (event.ctrlKey || event.metaKey)
-      ) {
-        event.preventDefault();
-        searchNews();
-      }
+  $("research-query")?.addEventListener("keydown", (event) => {
+    if (
+      event.key === "Enter" &&
+      (event.ctrlKey || event.metaKey)
+    ) {
+      event.preventDefault();
+      searchNews();
     }
-  );
+  });
 
+  updateSourceTools();
   updateProgress();
   updateSummary();
   renderSavedReports();
 
-  console.log("Verify Ethiopia initialized.");
+  console.log("Verify Ethiopia investigation workspace ready.");
 });
